@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
+    // Sem o otimizador da Vercel: no plano gratuito a quota esgota e o
+    // /_next/image passa a responder 402, deixando o site sem imagens. As
+    // miniaturas do YouTube já vêm otimizadas do CDN deles (1280×720).
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
