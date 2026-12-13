@@ -265,7 +265,12 @@ export const ANOS: Ano[] = [
       slug: 'sucessoes',
       nome: 'Sucessões',
       completo: { id: 'JWr5IrvkNzk', titulo: 'Sucessões: toda a matéria', data: '2026-12-13T06:00:05-08:00', duracao: 4793 },
-      topicos: [],
+      topicos: [
+          { id: '24gSswkckvw', titulo: 'Ordem, termo e termo geral', data: '2026-12-13T08:00:31-08:00', duracao: 652 },
+          { id: 'aOJkkzkvacY', titulo: 'Sucessões definidas por recorrência', data: '2026-12-13T09:00:37-08:00', duracao: 310 },
+          { id: 'vsAe9dCI_MQ', titulo: 'Progressões aritméticas', data: '2026-12-13T10:00:22-08:00', duracao: 2112 },
+          { id: 'zmW4k__PGh4', titulo: 'Progressões geométricas', data: '2026-12-13T11:00:38-08:00', duracao: 1797 },
+      ],
       exercicios: [],
     },
     { slug: 'funcoes-polinomiais-e-racionais', nome: 'Funções polinomiais e racionais', topicos: [], exercicios: [] },
