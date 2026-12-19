@@ -23,7 +23,7 @@ type MonthlyOverride = {
 
 const LISBON_TIME_ZONE = 'Europe/Lisbon';
 const MONTHLY_ACTIVITY_CHANNEL_IDS = new Set([
-  '1449014426287210526', // #geral
+  '1583633832975012020', // #geral
 ]);
 
 let cachedMonthKey = '';
@@ -179,12 +179,23 @@ async function countMessagesForMonthInChannel(channel: GuildBasedChannel, target
 async function scanGuildMonthCounts(guild: Guild, monthKey: string) {
   const aggregated = new Map<string, number>();
   const channels = await collectCandidateChannels(guild);
+  let hasGeneralMessages = false;
 
   for (const channel of channels) {
     const channelCounts = await countMessagesForMonthInChannel(channel, monthKey);
+    if (MONTHLY_ACTIVITY_CHANNEL_IDS.has(channel.id) && channelCounts.size > 0) {
+      hasGeneralMessages = true;
+    }
     channelCounts.forEach((count, userId) => {
       aggregated.set(userId, (aggregated.get(userId) ?? 0) + count);
     });
+  }
+
+  // Sem mensagens do #geral nesse mês (canal recriado ou falha a ler), as
+  // poucas dos tópicos de dúvidas não chegam para escolher um vencedor.
+  if (!hasGeneralMessages) {
+    console.warn(`Sem mensagens do #geral em ${monthKey}: o cargo de mais ativo fica como está.`);
+    return new Map<string, number>();
   }
 
   return aggregated;
@@ -239,6 +250,8 @@ async function getMonthlyLeaderFromCache(guild: Guild): Promise<MonthlyLeader> {
 
 async function syncRoleToCurrentLeader(guild: Guild) {
   const leader = await getMonthlyLeaderFromCache(guild);
+  if (!leader.leaderUserId) return leader;
+
   const role = await ensureRoleByName(guild, config.monthlyActiveRoleName).catch((error) => {
     console.error('Erro ao garantir o cargo do membro mais ativo:', error);
     return null;

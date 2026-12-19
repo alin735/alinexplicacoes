@@ -21,7 +21,7 @@ const EXCLUDED = new Set(
   (env.DISCORD_XP_EXCLUDED_USER_IDS || '1013149135127453798')
     .split(',').map((s) => s.trim()).filter(Boolean),
 );
-const GERAL_CHANNEL_ID = '1449014426287210526';
+const GERAL_CHANNEL_ID = '1583633832975012020';
 
 if (!TOKEN) throw new Error('Sem token no .env');
 if (!GUILD_ID) throw new Error('Sem DISCORD_GUILD_ID no .env');
