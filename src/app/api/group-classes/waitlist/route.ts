@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { limitarTentativas } from '@/lib/anti-bot';
 import { ADMIN_EMAIL, sendEmail } from '@/lib/email';
 import { buildUnsubscribeHeaders, withUnsubscribeFooter } from '@/lib/email-audiences';
 import { getServiceSupabase } from '@/lib/server-bookings';
@@ -100,6 +101,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const travado = limitarTentativas(req, { rota: 'aulas-de-grupo', maxPorIp: 8 });
+    if (travado) return travado;
+
     const body = await req.json().catch(() => ({}));
     const rawEmail = typeof body.email === 'string' ? body.email : '';
     const preference =
@@ -145,7 +149,7 @@ export async function POST(req: NextRequest) {
     const { data: existingRow, error: existingError } = await serviceSupabase
       .from('group_classes_waitlist')
       .select('id')
-      .ilike('email', email)
+      .eq('email', email)
       .maybeSingle();
 
     if (existingError) {

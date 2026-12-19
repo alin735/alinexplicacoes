@@ -41,7 +41,6 @@ export default function LoginPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [showResetPanel, setShowResetPanel] = useState(false);
-  const [resetUsername, setResetUsername] = useState('');
   const [resetEmail, setResetEmail] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
   const [resetMessage, setResetMessage] = useState('');
@@ -170,7 +169,6 @@ export default function LoginPage() {
     setResetMessage('');
 
     try {
-      const userNameValue = resetUsername.trim();
       const emailValue = resetEmail.trim().toLowerCase();
 
       if (resetEmailRef.current && !resetEmailRef.current.checkValidity()) {
@@ -178,21 +176,8 @@ export default function LoginPage() {
         return;
       }
 
-      if (!userNameValue || !emailValue) {
-        throw new Error('Preenche o nome de utilizador e o email.');
-      }
-
-      const { data: isValidUser, error: validationError } = await supabase.rpc(
-        'check_username_email',
-        {
-          _username: userNameValue,
-          _email: emailValue,
-        },
-      );
-
-      if (validationError) throw validationError;
-      if (!isValidUser) {
-        throw new Error('Não encontrámos uma conta com esse nome de utilizador e email.');
+      if (!emailValue) {
+        throw new Error('Indica o email da conta.');
       }
 
       const { error } = await supabase.auth.resetPasswordForEmail(emailValue, {
@@ -200,7 +185,8 @@ export default function LoginPage() {
       });
 
       if (error) throw error;
-      setResetMessage('Link de recuperação enviado! Verifica o teu email.');
+      // Resposta igual exista ou não a conta, para não revelar quem está registado.
+      setResetMessage('Se houver uma conta com este email, vais receber um link de recuperação. Vê também o spam.');
     } catch (err: any) {
       setResetError(toPortugueseAuthError(err?.message));
     } finally {
@@ -395,13 +381,6 @@ export default function LoginPage() {
                   <p className="text-sm font-medium text-[#000000]">
                     Recuperar password
                   </p>
-                  <input
-                    type="text"
-                    value={resetUsername}
-                    onChange={(e) => setResetUsername(e.target.value)}
-                    className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-[#000000] focus:border-transparent outline-none transition-all text-sm bg-white"
-                    placeholder="Nome de utilizador"
-                  />
                   <input
                     type="email"
                     ref={resetEmailRef}

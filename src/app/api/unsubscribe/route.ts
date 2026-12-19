@@ -60,11 +60,11 @@ export async function POST(req: NextRequest) {
     await supabase
       .from('newsletter_contacts')
       .update({ status: 'unsubscribed' })
-      .ilike('email', email);
+      .eq('email', email);
     await supabase
       .from('profiles')
       .update({ newsletter_opt_in: false })
-      .ilike('email', email);
+      .eq('email', email);
   }
 
   return NextResponse.json({ success: true, email, audience });

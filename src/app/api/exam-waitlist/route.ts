@@ -91,7 +91,7 @@ export async function POST(req: NextRequest) {
     const { data: existingRow, error: existingError } = await serviceSupabase
       .from('exam_correction_waitlist')
       .select('id')
-      .ilike('email', email)
+      .eq('email', email)
       .maybeSingle();
 
     if (existingError) {

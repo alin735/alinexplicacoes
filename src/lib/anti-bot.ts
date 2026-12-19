@@ -62,6 +62,34 @@ function excedeuLimite(chave: string, maxPorJanela: number, janelaMs: number) {
 }
 
 /**
+ * Limite simples para rotas sem formulário com armadilha, mas que disparam
+ * emails. Conta todos os pedidos por IP e, se vier `alvo` (por exemplo o id do
+ * aluno), também por alvo, para travar quem roda de IP.
+ */
+export function limitarTentativas(
+  req: NextRequest,
+  {
+    rota,
+    maxPorIp,
+    alvo,
+    maxPorAlvo = maxPorIp,
+    janelaMs = 15 * 60 * 1000,
+  }: { rota: string; maxPorIp: number; alvo?: string; maxPorAlvo?: number; janelaMs?: number },
+): NextResponse | null {
+  const ip = ipDoPedido(req);
+  const travado =
+    excedeuLimite(`${rota}|ip|${ip}`, maxPorIp, janelaMs) ||
+    (alvo !== undefined && excedeuLimite(`${rota}|alvo|${alvo}`, maxPorAlvo, janelaMs));
+  if (!travado) return null;
+
+  console.warn(`[limite] ${rota}: demasiadas tentativas, IP ${ip}`);
+  return NextResponse.json(
+    { error: 'Demasiadas tentativas. Espera 15 minutos e tenta outra vez.' },
+    { status: 429 },
+  );
+}
+
+/**
  * Devolve `null` se o pedido pode seguir. Caso contrário, devolve já a
  * resposta a dar (sucesso falso para bots, 429 para quem excede o limite).
  */

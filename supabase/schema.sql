@@ -35,7 +35,10 @@ DROP POLICY IF EXISTS "Admin can view all profiles" ON profiles;
 CREATE POLICY "Users can view own profile" ON profiles
   FOR SELECT USING (auth.uid() = id);
 CREATE POLICY "Users can update own profile" ON profiles
-  FOR UPDATE USING (auth.uid() = id);
+  FOR UPDATE TO authenticated USING (auth.uid() = id) WITH CHECK (auth.uid() = id);
+-- Só estas colunas: is_admin, email, etc. nunca podem ser alteradas pelo aluno.
+REVOKE INSERT, UPDATE, DELETE ON profiles FROM anon, authenticated;
+GRANT UPDATE (username, full_name) ON profiles TO authenticated;
 CREATE POLICY "Admin can view all profiles" ON profiles
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM profiles WHERE id = auth.uid() AND is_admin = TRUE)
@@ -213,7 +216,7 @@ AS $$
   );
 $$;
 
-GRANT EXECUTE ON FUNCTION public.check_username_email(TEXT, TEXT) TO anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.check_username_email(TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 
 -- Auto-create profile on signup (+ optional initial subjects/grades from metadata)
 CREATE OR REPLACE FUNCTION public.handle_new_user()

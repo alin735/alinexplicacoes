@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getServiceSupabase } from '@/lib/server-bookings';
+import { limitarTentativas } from '@/lib/anti-bot';
 import {
   ADMIN_EMAIL,
   adminChatMessageNotificationEmailTemplate,
@@ -49,6 +50,14 @@ export async function POST(req: NextRequest) {
     if (authError || !authData.user) {
       return NextResponse.json({ error: 'Sessão inválida.' }, { status: 401 });
     }
+
+    const travado = limitarTentativas(req, {
+      rota: 'chat-aviso',
+      maxPorIp: 60,
+      alvo: authData.user.id,
+      maxPorAlvo: 20,
+    });
+    if (travado) return travado;
 
     const service = getServiceSupabase();
     const { data: profile } = await service

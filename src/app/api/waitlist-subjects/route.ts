@@ -19,13 +19,13 @@ async function loadLead(email: string) {
   const { data: lead } = await supabase
     .from('exam_correction_waitlist')
     .select('full_name, course')
-    .ilike('email', email)
+    .eq('email', email)
     .maybeSingle();
 
   const { data: answer } = await supabase
     .from('waitlist_subject_interest')
     .select('subjects, school_year, other_subject')
-    .ilike('email', email)
+    .eq('email', email)
     .maybeSingle();
 
   return { lead, answer };

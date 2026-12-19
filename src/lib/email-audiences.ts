@@ -37,12 +37,18 @@ export function getSiteUrl() {
   return raw.replace(/\/+$/, '');
 }
 
-function getSecret() {
-  const secret = process.env.UNSUBSCRIBE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) {
+/**
+ * O primeiro segredo assina; todos servem para validar, para os links dos
+ * emails já enviados continuarem a funcionar depois de definir UNSUBSCRIBE_SECRET.
+ */
+function getSecrets(): string[] {
+  const secrets = [process.env.UNSUBSCRIBE_SECRET, process.env.SUPABASE_SERVICE_ROLE_KEY].filter(
+    (s): s is string => Boolean(s),
+  );
+  if (secrets.length === 0) {
     throw new Error('Falta UNSUBSCRIBE_SECRET (ou SUPABASE_SERVICE_ROLE_KEY) no servidor.');
   }
-  return secret;
+  return secrets;
 }
 
 function toBase64Url(value: string) {
@@ -53,8 +59,8 @@ function fromBase64Url(value: string) {
   return Buffer.from(value, 'base64url').toString('utf8');
 }
 
-function signPayload(payload: string) {
-  return crypto.createHmac('sha256', getSecret()).update(payload).digest('base64url').slice(0, 32);
+function signPayload(payload: string, secret: string = getSecrets()[0]) {
+  return crypto.createHmac('sha256', secret).update(payload).digest('base64url').slice(0, 32);
 }
 
 /**
@@ -72,12 +78,12 @@ function readSignedToken(purpose: string, token: string): string | null {
   const [payload, signature] = String(token || '').split('.');
   if (!payload || !signature) return null;
 
-  const expected = signPayload(payload);
   const given = Buffer.from(signature);
-  const wanted = Buffer.from(expected);
-  if (given.length !== wanted.length || !crypto.timingSafeEqual(given, wanted)) {
-    return null;
-  }
+  const valid = getSecrets().some((secret) => {
+    const wanted = Buffer.from(signPayload(payload, secret));
+    return given.length === wanted.length && crypto.timingSafeEqual(given, wanted);
+  });
+  if (!valid) return null;
 
   let decoded = '';
   try {
